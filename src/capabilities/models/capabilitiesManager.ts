@@ -16,12 +16,14 @@ export class CapabilitiesManager {
   public getCapabilities(): CapabilitiesResponse {
     this.logger.info({ msg: 'getting capabilities' });
 
+    const opaEnabled = this.config.get('opa.enabled');
+
     return {
       site: this.config.get('site'),
-      environments: Object.keys(this.config.get('opa.servers')),
+      environments: opaEnabled ? Object.keys(this.config.get('opa.servers')) : [],
       features: {
         managerEnabled: this.config.get('manager.enabled'),
-        opaEnabled: this.config.get('opa.enabled'),
+        opaEnabled,
       },
     };
   }

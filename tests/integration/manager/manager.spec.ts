@@ -40,15 +40,6 @@ describe('manager', function () {
   });
 
   describe('#ProxyToManager', function () {
-    describe('Happy Path', function () {
-      it('should return 502 when manager is enabled but the upstream is unreachable', async function () {
-        const response = await agent(app).get('/manager/client');
-
-        expect(response.status).toBe(StatusCodes.BAD_GATEWAY);
-        expect(response.body).toMatchObject({ message: 'Auth Manager is currently unreachable' });
-      });
-    });
-
     describe('Bad Path', function () {
       it('should return 503 when manager.enabled is false', async function () {
         const disabledApp = await buildApp({ 'manager.enabled': false });
@@ -65,6 +56,15 @@ describe('manager', function () {
         const response = await agent(disabledApp).get('/manager/client');
 
         expect(response.status).toBe(StatusCodes.SERVICE_UNAVAILABLE);
+      });
+    });
+
+    describe('Sad Path', function () {
+      it('should return 502 when manager is enabled but the upstream is unreachable', async function () {
+        const response = await agent(app).get('/manager/client');
+
+        expect(response.status).toBe(StatusCodes.BAD_GATEWAY);
+        expect(response.body).toMatchObject({ message: 'Auth Manager is currently unreachable' });
       });
     });
   });

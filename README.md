@@ -76,7 +76,7 @@ src/
   manager/
     routes/managerRouter.ts                 Toggle, proxy configuration
   opa/
-    middleware/opaMiddleware.ts             Method filter, env validation
+    middlewares/opaMiddleware.ts            Method filter, env validation
     routes/opaRouter.ts                     Toggle, proxy configuration
   common/
     config.ts                               Unified config (boilerplate + BFF fields)
@@ -90,7 +90,7 @@ openapi3.yaml                               API contract (capabilities endpoint)
 
 ## Configuration
 
-All configuration is managed through `@map-colonies/config`. In development, it reads from `config/default.json`. In production, it connects to the remote config server.
+All configuration is managed through `@map-colonies/config`. In development, it reads from `config/default.json`. The service schema (`opala/bff/v1`) is defined locally in `src/common/config.ts` and is not yet published in `@map-colonies/schemas` ([MAPCO-12756](https://mapcolonies.atlassian.net/browse/MAPCO-12756)), so online mode (remote config server) will not work until it is moved there.
 
 ### BFF-specific fields
 

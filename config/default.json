@@ -30,10 +30,6 @@
   },
   "opa": {
     "enabled": true,
-    "servers": {
-      "prod": "http://localhost:8181",
-      "stage": "http://localhost:8181",
-      "np": "http://localhost:8181"
-    }
+    "servers": {}
   }
 }

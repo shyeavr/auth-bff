@@ -1,4 +1,4 @@
-import type { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import httpStatus from 'http-status-codes';
 import type { ConfigType } from '@common/config';
 
@@ -13,7 +13,16 @@ export const opaMethodFilterMiddleware = (req: Request, res: Response, next: Nex
   next();
 };
 
-export const createOpaEnvironmentMiddleware = (config: ConfigType) => {
+// Evaluate requires a document path: an empty one would be forwarded to GET /v1/data/ and dump OPA's whole data document
+export const opaPathRequiredMiddleware = (req: Request, res: Response, next: NextFunction): void => {
+  if (req.path === '/' || req.path === '') {
+    res.status(httpStatus.BAD_REQUEST).json({ message: 'Missing OPA document path' });
+    return;
+  }
+  next();
+};
+
+export const createOpaEnvironmentMiddleware = (config: ConfigType): RequestHandler => {
   return (req: Request, res: Response, next: NextFunction): void => {
     const { environment } = req.params;
 
@@ -22,7 +31,7 @@ export const createOpaEnvironmentMiddleware = (config: ConfigType) => {
       return;
     }
 
-    if (!(environment in (config.get('opa.servers') as Record<string, string>))) {
+    if (!(environment in config.get('opa.servers'))) {
       res.status(httpStatus.NOT_FOUND).json({ message: `OPA environment '${environment}' not found` });
       return;
     }

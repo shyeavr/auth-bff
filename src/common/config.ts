@@ -1,7 +1,7 @@
 import { type ConfigInstance, config } from '@map-colonies/config';
 import { commonBoilerplateV3, type commonBoilerplateV3Type } from '@map-colonies/schemas';
 
-// TODO: move to @map-colonies/schemas. Until then the boilerplate is deep-cloned and given its own $id —
+// TODO(MAPCO-12756): move to @map-colonies/schemas. Until then the boilerplate is deep-cloned and given its own $id —
 // @map-colonies/config fetches the remote config by $id, so reusing common/boilerplate/v3 would collide with it.
 const baseSchema = structuredClone(commonBoilerplateV3);
 
@@ -22,15 +22,18 @@ const bffSchema = {
     },
     manager: {
       type: 'object',
-      required: ['enabled', 'url'],
+      required: ['enabled'],
       properties: {
         enabled: { type: 'boolean', 'x-env-value': 'MANAGER_ENABLED' },
         url: { type: 'string', 'x-env-value': 'MANAGER_URL' },
       },
+      // url is only needed when the manager proxy is actually mounted
+      if: { properties: { enabled: { const: true } } },
+      then: { required: ['url'] },
     },
     opa: {
       type: 'object',
-      required: ['enabled', 'servers'],
+      required: ['enabled'],
       properties: {
         enabled: { type: 'boolean', 'x-env-value': 'OPA_ENABLED' },
         servers: {
@@ -40,6 +43,9 @@ const bffSchema = {
           'x-env-format': 'json',
         },
       },
+      // servers is only needed when the OPA proxy is actually mounted
+      if: { properties: { enabled: { const: true } } },
+      then: { required: ['servers'] },
     },
   },
   required: [...baseSchema.required, 'site', 'cors', 'manager', 'opa'],
@@ -73,10 +79,9 @@ export interface BffConfig {
   };
   opa: {
     enabled: boolean;
-    servers: Record<Environment, string>; // string keys — no hardcoded environments
+    servers: Record<string, string>;
   };
 }
 
-export { getConfig, initConfig };
+export { getConfig, initConfig, bffSchema };
 export type { ConfigType };
-export type Environment = 'prod' | 'stage' | 'np';

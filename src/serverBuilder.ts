@@ -68,7 +68,7 @@ export class ServerBuilder {
 
     this.serverInstance.use('/capabilities', json(this.config.get('server.request.payload')));
 
-    const ignorePathRegex = new RegExp(`^(${this.config.get('openapiConfig.basePath')}|/manager|/opa)/.*`, 'i');
+    const ignorePathRegex = new RegExp(`^(${this.config.get('openapiConfig.basePath')}|/manager|/opa)(/.*)?$`, 'i');
     const apiSpecPath = this.config.get('openapiConfig.filePath');
     this.serverInstance.use(OpenApiMiddleware({ apiSpec: apiSpecPath, validateRequests: true, ignorePaths: ignorePathRegex }));
   }

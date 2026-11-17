@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { jsLogger } from '@map-colonies/js-logger';
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { trace } from '@opentelemetry/api';
 import { StatusCodes } from 'http-status-codes';
 import { agent } from 'supertest';
@@ -24,18 +24,12 @@ describe('opa', function () {
     });
   });
 
+  afterEach(function () {
+    vi.restoreAllMocks();
+  });
+
   describe('#EvaluateOpa', function () {
     describe('Happy Path', function () {
-      it('should return 502 when opa is enabled but the upstream is unreachable', async function () {
-        const response = await agent(app)
-          .post('/opa/prod/evaluate/authz/allow')
-          .send({ input: { user: 'alice' } });
-
-        expect(response.status).toBe(StatusCodes.BAD_GATEWAY);
-        expect(response.body).toMatchObject({ message: 'OPA server is unreachable', environment: 'prod' });
-        expect(response.body).toHaveProperty('targetUrl');
-      });
-
       it('should forward the request to the upstream under /v1/data', async function () {
         let receivedMethod: string | undefined;
         let receivedUrl: string | undefined;
@@ -50,8 +44,9 @@ describe('opa', function () {
 
         const config = getConfig();
         const originalGet = config.get.bind(config);
-        // @ts-expect-error overriding get() for this test only
-        config.get = (key: string) => (key === 'opa.servers' ? { ...originalGet(key), prod: `http://127.0.0.1:${port}` } : originalGet(key));
+        vi.spyOn(config, 'get').mockImplementation((key: string) =>
+          key === 'opa.servers' ? { ...originalGet(key), prod: `http://127.0.0.1:${port}` } : originalGet(key as never)
+        );
 
         try {
           const response = await agent(app)
@@ -63,7 +58,7 @@ describe('opa', function () {
           expect(receivedMethod).toBe('POST');
           expect(receivedUrl).toBe('/v1/data/authz/allow');
         } finally {
-          config.get = originalGet;
+          vi.restoreAllMocks();
           await new Promise<void>((resolve) => upstream.close(() => resolve()));
         }
       });
@@ -108,6 +103,13 @@ describe('opa', function () {
         expect(response.body).toHaveProperty('message');
       });
 
+      it('should return 400 when no document path is given', async function () {
+        const response = await agent(app).get('/opa/prod/evaluate/');
+
+        expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+        expect(response.body).toMatchObject({ message: 'Missing OPA document path' });
+      });
+
       it('should return 404 for an unknown environment', async function () {
         const response = await agent(app).post('/opa/nonexistent/evaluate/authz/allow');
 
@@ -117,19 +119,14 @@ describe('opa', function () {
     });
 
     describe('Sad Path', function () {
-      it('should return 500 when opa.servers config is missing', async function () {
-        const config = getConfig();
-        const originalGet = config.get.bind(config);
+      it('should return 502 when opa is enabled but the upstream is unreachable', async function () {
+        const response = await agent(app)
+          .post('/opa/prod/evaluate/authz/allow')
+          .send({ input: { user: 'alice' } });
 
-        // @ts-expect-error overriding get() for this test only
-        config.get = (key: string) => (key === 'opa.servers' ? undefined : originalGet(key));
-
-        const response = await agent(app).post('/opa/prod/evaluate/authz/allow');
-
-        expect(response.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
-        expect(response.body).toHaveProperty('message');
-
-        config.get = originalGet;
+        expect(response.status).toBe(StatusCodes.BAD_GATEWAY);
+        expect(response.body).toMatchObject({ message: 'OPA server is unreachable', environment: 'prod' });
+        expect(response.body).toHaveProperty('targetUrl');
       });
     });
   });

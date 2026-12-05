@@ -1,9 +1,10 @@
-import express, { Router } from 'express';
-import bodyParser from 'body-parser';
+import express, { json, Router } from 'express';
+import cors from 'cors';
 import compression from 'compression';
 import { OpenapiViewerRouter } from '@map-colonies/openapi-express-viewer';
 import { getErrorHandlerMiddleware } from '@map-colonies/error-express-handler';
 import { middleware as OpenApiMiddleware } from 'express-openapi-validator';
+import httpStatus from 'http-status-codes';
 import { inject, injectable } from 'tsyringe';
 import type { Logger } from '@map-colonies/js-logger';
 import { httpLogger } from '@map-colonies/express-access-log-middleware';
@@ -11,8 +12,9 @@ import { collectMetricsExpressMiddleware } from '@map-colonies/prometheus';
 import { Registry } from 'prom-client';
 import type { ConfigType } from '@common/config';
 import { SERVICES } from '@common/constants';
-import { RESOURCE_NAME_ROUTER_SYMBOL } from './resourceName/routes/resourceNameRouter';
-import { ANOTHER_RESOURCE_ROUTER_SYMBOL } from './anotherResource/routes/anotherResourceRouter';
+import { CAPABILITIES_ROUTER_SYMBOL } from './capabilities/routes/capabilitiesRouter';
+import { MANAGER_ROUTER_SYMBOL } from './manager/routes/managerRouter';
+import { OPA_ROUTER_SYMBOL } from './opa/routes/opaRouter';
 
 @injectable()
 export class ServerBuilder {
@@ -22,8 +24,9 @@ export class ServerBuilder {
     @inject(SERVICES.CONFIG) private readonly config: ConfigType,
     @inject(SERVICES.LOGGER) private readonly logger: Logger,
     @inject(SERVICES.METRICS) private readonly metricsRegistry: Registry,
-    @inject(RESOURCE_NAME_ROUTER_SYMBOL) private readonly resourceNameRouter: Router,
-    @inject(ANOTHER_RESOURCE_ROUTER_SYMBOL) private readonly anotherResourceRouter: Router
+    @inject(CAPABILITIES_ROUTER_SYMBOL) private readonly capabilitiesRouter: Router,
+    @inject(MANAGER_ROUTER_SYMBOL) private readonly managerRouter: Router,
+    @inject(OPA_ROUTER_SYMBOL) private readonly opaRouter: Router
   ) {
     this.serverInstance = express();
   }
@@ -46,12 +49,17 @@ export class ServerBuilder {
   }
 
   private buildRoutes(): void {
-    this.serverInstance.use('/resourceName', this.resourceNameRouter);
-    this.serverInstance.use('/anotherResource', this.anotherResourceRouter);
+    this.serverInstance.use('/capabilities', this.capabilitiesRouter);
+    this.serverInstance.use('/manager', this.managerRouter);
+    this.serverInstance.use('/opa', this.opaRouter);
+
     this.buildDocsRoutes();
   }
 
   private registerPreRoutesMiddleware(): void {
+    // CORS must be first — before logging and any other middleware
+    this.serverInstance.use(cors({ origin: this.config.get('cors.allowedDomains') }));
+
     this.serverInstance.use(collectMetricsExpressMiddleware({ registry: this.metricsRegistry }));
     this.serverInstance.use(httpLogger({ logger: this.logger, ignorePaths: ['/metrics'] }));
 
@@ -59,14 +67,18 @@ export class ServerBuilder {
       this.serverInstance.use(compression(this.config.get('server.response.compression.options') as unknown as compression.CompressionFilter));
     }
 
-    this.serverInstance.use(bodyParser.json(this.config.get('server.request.payload')));
+    this.serverInstance.use('/capabilities', json(this.config.get('server.request.payload')));
 
-    const ignorePathRegex = new RegExp(`^${this.config.get('openapiConfig.basePath')}/.*`, 'i');
+    const ignorePathRegex = new RegExp(`^(${this.config.get('openapiConfig.basePath')}|/manager|/opa)(/.*)?$`, 'i');
     const apiSpecPath = this.config.get('openapiConfig.filePath');
     this.serverInstance.use(OpenApiMiddleware({ apiSpec: apiSpecPath, validateRequests: true, ignorePaths: ignorePathRegex }));
   }
 
   private registerPostRoutesMiddleware(): void {
+    // Paths skipped by the OpenAPI validator (e.g. /opa, /opa/prod) that match no route get the same JSON 404
+    this.serverInstance.use((req, res) => {
+      res.status(httpStatus.NOT_FOUND).json({ message: 'not found' });
+    });
     this.serverInstance.use(getErrorHandlerMiddleware());
   }
 }

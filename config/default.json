@@ -7,30 +7,29 @@
   },
   "telemetry": {
     "metrics": {},
-    "tracing": {
-      "isEnabled": false
-    },
+    "tracing": { "isEnabled": false },
     "shared": {},
     "logger": {
       "level": "info",
       "prettyPrint": false,
-      "opentelemetryOptions": {
-        "enabled": false
-      }
+      "opentelemetryOptions": { "enabled": false }
     }
   },
   "server": {
     "port": 8080,
-    "request": {
-      "payload": {
-        "limit": "1mb"
-      }
-    },
-    "response": {
-      "compression": {
-        "enabled": true,
-        "options": null
-      }
-    }
+    "request": { "payload": { "limit": "1mb" } },
+    "response": { "compression": { "enabled": true, "options": null } }
+  },
+  "site": "AZURE",
+  "cors": {
+    "allowedDomains": ["http://localhost:3000", "https://auth.mapcolonies.net"]
+  },
+  "manager": {
+    "enabled": true,
+    "url": "http://localhost:9"
+  },
+  "opa": {
+    "enabled": true,
+    "servers": {}
   }
 }

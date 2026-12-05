@@ -4,6 +4,7 @@ import compression from 'compression';
 import { OpenapiViewerRouter } from '@map-colonies/openapi-express-viewer';
 import { getErrorHandlerMiddleware } from '@map-colonies/error-express-handler';
 import { middleware as OpenApiMiddleware } from 'express-openapi-validator';
+import httpStatus from 'http-status-codes';
 import { inject, injectable } from 'tsyringe';
 import type { Logger } from '@map-colonies/js-logger';
 import { httpLogger } from '@map-colonies/express-access-log-middleware';
@@ -74,6 +75,10 @@ export class ServerBuilder {
   }
 
   private registerPostRoutesMiddleware(): void {
+    // Paths skipped by the OpenAPI validator (e.g. /opa, /opa/prod) that match no route get the same JSON 404
+    this.serverInstance.use((req, res) => {
+      res.status(httpStatus.NOT_FOUND).json({ message: 'not found' });
+    });
     this.serverInstance.use(getErrorHandlerMiddleware());
   }
 }

@@ -31,7 +31,8 @@ export const createOpaEnvironmentMiddleware = (config: ConfigType): RequestHandl
       return;
     }
 
-    if (!(environment in config.get('opa.servers'))) {
+    // hasOwn, not `in`: `in` also matches inherited keys (toString, constructor, __proto__)
+    if (!Object.hasOwn(config.get('opa.servers') ?? {}, environment)) {
       res.status(httpStatus.NOT_FOUND).json({ message: `OPA environment '${environment}' not found` });
       return;
     }

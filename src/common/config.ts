@@ -75,11 +75,11 @@ export interface BffConfig {
   };
   manager: {
     enabled: boolean;
-    url: string;
+    url?: string;
   };
   opa: {
     enabled: boolean;
-    servers: Record<string, string>;
+    servers?: Record<string, string>;
   };
 }
 

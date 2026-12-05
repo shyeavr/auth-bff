@@ -20,7 +20,7 @@ export class CapabilitiesManager {
 
     return {
       site: this.config.get('site'),
-      environments: opaEnabled ? Object.keys(this.config.get('opa.servers')) : [],
+      environments: opaEnabled ? Object.keys(this.config.get('opa.servers') ?? {}) : [],
       features: {
         managerEnabled: this.config.get('manager.enabled'),
         opaEnabled,

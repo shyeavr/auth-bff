@@ -23,15 +23,13 @@ const opaRouterFactory: FactoryFunction<Router> = (dependencyContainer) => {
     changeOrigin: true,
     router: (req) => {
       const environment = (req as Request).params['environment'] ?? '';
-      const servers = config.get('opa.servers');
-      return servers[environment];
+      return config.get('opa.servers')?.[environment];
     },
     pathRewrite: (path) => `/v1/data${path}`,
     on: {
       error: (err, req, res) => {
         const environment = (req as Request).params['environment'] ?? '';
-        const servers = config.get('opa.servers');
-        const targetUrl = servers[environment];
+        const targetUrl = config.get('opa.servers')?.[environment];
         (res as Response).status(httpStatus.BAD_GATEWAY).json({
           message: 'OPA server is unreachable',
           environment,

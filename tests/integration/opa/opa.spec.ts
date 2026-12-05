@@ -116,6 +116,24 @@ describe('opa', function () {
         expect(response.status).toBe(StatusCodes.NOT_FOUND);
         expect(response.body).toMatchObject({ message: `OPA environment 'nonexistent' not found` });
       });
+
+      it.each(['toString', 'constructor', '__proto__'])(
+        'should return 404 for the inherited object key %s as environment',
+        async function (environment) {
+          const response = await agent(app).get(`/opa/${environment}/evaluate/x`);
+
+          expect(response.status).toBe(StatusCodes.NOT_FOUND);
+          expect(response.body).toMatchObject({ message: `OPA environment '${environment}' not found` });
+        }
+      );
+
+      it.each(['/opa', '/opa/', '/opa/prod'])('should return a JSON 404 for the unmatched path %s', async function (path) {
+        const response = await agent(app).get(path);
+
+        expect(response.status).toBe(StatusCodes.NOT_FOUND);
+        expect(response.headers['content-type']).toMatch(/application\/json/);
+        expect(response.body).toEqual({ message: 'not found' });
+      });
     });
 
     describe('Sad Path', function () {
